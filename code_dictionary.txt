@@ -1,0 +1,158 @@
+================================================================================
+CPU SUREC ZAMANLAYICI SIMULASYONU - DEGISKEN VE FONKSIYON PARAMETRE SOZLUGU
+================================================================================
+
+--------------------------------------------------------------------------------
+1. SABITLER (#define)
+--------------------------------------------------------------------------------
+* MAX_SUREC (50)
+  - Gorevi  : Programin ayni anda isleyebilecegi maksimum surec sayisidir.
+  - Nedeni  : malloc yasak oldugu icin tum diziler bu sabit boyutta acilir.
+  - Olmasaydi: Tum dizi tanimlarina tek tek 50 yazmak gerekirdi; kapasite
+               degisikliginde her yeri tek tek duzeltmek zorunda kalinirdi.
+
+* GANTT_SATIR_BLOK (6)
+  - Gorevi  : Gantt semasinda tek satirda yan yana yazilacak maksimum blok sayisi.
+  - Nedeni  : Satir sonu kuralini tek merkezden yonetmek.
+  - Olmasaydi: Savunmada blok sayisi 4'e dusuruldugunde fonksiyon icindeki if
+               sartlarini aramak gerekirdi.
+
+--------------------------------------------------------------------------------
+2. GLOBAL DEGISKENLER (Tum Fonksiyonlarin Ortak Tahtası)
+--------------------------------------------------------------------------------
+Program basladiginda olusur, program kapanana kadar bellekte kalir.
+
+* g_saat (int)
+  - Gorevi  : Islemcinin o anki zaman sayaci (saniye).
+  - Nedeni  : Algoritmalar saati ileri sarar, sistemi_sifirla ise 0'a ceker.
+               Tum algoritmalarin ortak zaman referansidir.
+
+* g_baglam_degisimi (int)
+  - Gorevi  : CPU'nun bir sureci birakip farkli bir surece kac kez gectigini sayar.
+  - Nedeni  : gantt_yaz artirir, sonuc_yazdir ekrana basar, sistemi_sifirla
+               sifirlar. Uc ayri fonksiyonun ortak verisidir.
+
+* g_son_surec (int)
+  - Gorevi  : En son hangi surecin calistigini tutar (baslangic degeri: -1).
+  - Nedeni  : Yeni gelen surecin oncekiyle ayni mi farkli mi oldugunu anlamak
+               icin kullanilir. [BOS] bloklarinda degismedigi icin bosluktan
+               once ve sonra ayni surec calisirsa yanlislikla baglam degisimi
+               sayilmaz.
+
+--------------------------------------------------------------------------------
+3. STATIC LOKAL DEGISKEN
+--------------------------------------------------------------------------------
+* satirdaki_blok (static int - gantt_yaz icinde)
+  - Gorevi  : O anki Gantt satirina kac blok yazildigini sayar (0..6).
+  - Nedeni  : Kapsami (scope) sadece gantt_yaz icidir, disaridan bozulamaz.
+               Omru (lifetime) program boyudur; fonksiyon her cagrildiginda
+               degerini hatirlar, 6 olunca alt satira gecip 0 olur.
+
+--------------------------------------------------------------------------------
+4. MAIN() ICINDEKI ANA VERILER VE PARALEL DIZILER
+--------------------------------------------------------------------------------
+struct yasak oldugu icin ayni indeksteki elemanlar (ornegin 0. indeks) ayni
+surece (P1) aittir.
+
+* surec (int - fonksiyonlara 'n' adiyla gecer)
+  - Gorevi  : Kullanicinin girdigi toplam surec sayisi.
+
+* quantum (int)
+  - Gorevi  : Round Robin'de bir surecin tek turda calisabilecegi maks. sure.
+
+* gelis_zamani[MAX_SUREC] (int)
+  - Gorevi  : Her surecin sisteme giris saniyesi. Fonksiyonlara const gider,
+               boylece algoritmalar tarafindan degistirilmesi engellenir.
+
+* cpu_suresi[MAX_SUREC] (int)
+  - Gorevi  : Her surecin isini bitirmek icin ihtiyac duydugu toplam CPU suresi.
+               Fonksiyonlara const gider, orijinal veri korunur.
+
+* bitis_zamani[MAX_SUREC] (int)
+  - Gorevi  : Algoritmalarin ortak cikti defteridir. Her algoritma bittikce
+               sureclerin tamamladigi saniyeyi buraya yazar.
+
+* fcfs_bek, sjf_bek, rr_bek (double)
+  - Gorevi  : Uc algoritmanin ortalama bekleme surelerini saklar; en sonda
+               karsilastir() fonksiyonuna gonderilir.
+
+--------------------------------------------------------------------------------
+5. FONKSIYON ICI LOKAL CALISMA DEGISKENLERI
+--------------------------------------------------------------------------------
+Sadece kendi fonksiyonlari calisirken dogar, fonksiyon bitince silinirler.
+
+[Ortak Kullanilanlar]
+* i, j (int)      : Dongu sayaclari.
+* basla (int)     : Surec baslamadan hemen onceki g_saat degeri. Gantt blogunda
+                    [P1 basla-g_saat] yazabilmek icin gecici tutulur.
+* bitti[] (int)   : SJF ve RR'de surecin tamamlanip tamamlanmadigini tutar
+                    (0: bitmedi, 1: bitti).
+* tamamlanan (int): SJF ve RR'de biten surec sayaci (while dongu sarti).
+* sonraki (int)   : CPU bosta kaldiginda en_erken_gelis_bul'dan donen zaman.
+
+[FCFS Ozel]
+* sira[] (int)    : Surec indekslerini (0, 1, 2...) tutar. Orijinal dizileri
+                    bozmamak icin siralama bu kopya indeks dizisinde yapilir.
+* a, b (int)      : Bubble Sort sirasinda iki komsu surecin indeksleri; takas
+                    islemini ekstra gecici degisken olmadan yapmayi saglar.
+* index (int)     : sira[i]'den cekilen ve o an calistirilacak surec indeksi.
+
+[SJF Ozel]
+* secilen (int)   : O an gelmis ve bitmemisler arasinda CPU suresi en kisa
+                    olan adayın indeksi. Aday yoksa -1 kalir (CPU bosta).
+
+[Round Robin Ozel]
+* kalan[] (int)   : cpu_suresi[] dizisinin kopyasidir. Surecler parca parca
+                    calistikca kalan sure buradan dusulur (orijinal cpu_suresi
+                    bekleme hesabi icin korunur).
+* calisma (int)   : Surecin o turda kac saniye calisacagi (kalan mi kucuk,
+                    quantum mu?).
+* turda_calisti (int): Bir tam turda (P1..Pn) en az bir surecin calisip
+                    calismadigini tutan bayrak (0 kalirsa CPU bosta sayilir).
+
+[Yardimci ve Raporlama]
+* min_gelis (int) : en_erken_gelis_bul icinde bulunan en kucuk gelis zamani
+                    (-1 ise henuz ilk bitmemis aday bulunmamistir).
+* donus, bekleme (int): Tekil surecin donus (bitis - gelis) ve bekleme
+                    (donus - cpu) sureleri.
+* top_bekleme, top_donus (double): Tum sureclerin toplam sureleri.
+* ort_bek, ort_don (double): sonuc_yazdir icinde ortalamalar() fonksiyonunun
+                    dolduracagi sonuc degiskenleri.
+
+--------------------------------------------------------------------------------
+6. FONKSIYON PARAMETRELERI
+--------------------------------------------------------------------------------
+* gantt_yaz(int surec_no, int basla, int bit)
+  - surec_no (by-value) : >0 ise surec no, -1 ise [BOS], 0 ise satiri kapat/sifirla.
+  - basla    (by-value) : Blogun baslangic saniyesi.
+  - bit      (by-value) : Blogun bitis saniyesi.
+
+* sistemi_sifirla(int n, int bitis_zamani[])
+  - n              (by-value)   : Sifirlanacak eleman sayisi.
+  - bitis_zamani[] (by-address) : Elemanlari 0 yapilan cikti dizisi.
+
+* en_erken_gelis_bul(int n, const int gelis_zamani[], const int bitti[])
+  - n              (by-value)   : Toplam surec sayisi.
+  - gelis_zamani[] (const addr) : Salt okunur gelis zamanlari.
+  - bitti[]        (const addr) : Salt okunur bitis bayraklari.
+
+* fcfs_calistir / sjf_calistir / rr_calistir
+  - n              (by-value)   : Toplam surec sayisi.
+  - gelis_zamani[] (const addr) : Salt okunur gelis zamanlari.
+  - cpu_suresi[]   (const addr) : Salt okunur CPU sureleri.
+  - quantum        (by-value)   : (Sadece RR) Maksimum tek seferlik calisma suresi.
+  - bitis_zamani[] (by-address) : Algoritmanin dolduracagi bitis zamanlari dizisi.
+
+* ortalamalar(int n, const int gelis_zamani[], const int cpu_suresi[],
+              const int bitis_zamani[], double *ort_bekleme, double *ort_donus)
+  - n, gelis, cpu, bitis : Hesaplama icin okunan girdiler.
+  - *ort_bekleme (pointer) : Hesaplanan ort. beklemeyi disari yazan adres.
+  - *ort_donus   (pointer) : Hesaplanan ort. donusu disari yazan adres.
+
+* sonuc_yazdir(int n, const int gelis_zamani[], const int cpu_suresi[],
+               const int bitis_zamani[])
+  - Tabloyu ve ozeti yazdirir, ortalama bekleme suresini double olarak return eder.
+
+* karsilastir(double fcfs_bek, double sjf_bek, double rr_bek)
+  - Uc algoritmanin ortalama bekleme surelerini (by-value) alip kiyaslar.
+================================================================================
