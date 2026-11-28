@@ -20,8 +20,7 @@ double sonuc_yazdir(int n, const int gelis_zamani[], const int cpu_suresi[], con
 void karsilastir(double fcfs_bek, double sjf_bek, double rr_bek);
 
 /*
- * Görev: Kullanıcıdan süreç verilerini okur, 3 algoritmayı sırayla çalıştırır
- *        ve sonuçları karşılaştırır.
+ *    Kullanıcıdan süreç verilerini okur, 3 algoritmayı sırayla çalıştırır ve sonuçları karşılaştırır.
  */
 int main(void) {
     int surec, quantum, i;
@@ -62,7 +61,7 @@ int main(void) {
     return 0;
 }
 
-/* Görev: Gantt şemasına blok yazar, satırda en fazla GANTT_SATIR_BLOK kadar
+/*        Gantt şemasına blok yazar, satırda en fazla GANTT_SATIR_BLOK kadar
  *        blok olmasını static lokal değişkenle kontrol eder ve bağlam değişimini sayar.
  *
  *        surec_no == 0 -> satırı kapatır ve sayacı sıfırlar.
@@ -99,8 +98,7 @@ void gantt_yaz(int surec_no, int basla, int bit) {
 }
 
 /*
- * Görev: Her algoritma öncesinde global sayaçları, Gantt satır sayacını
- *        ve bitiş dizisini sıfırlar.
+ *   Her algoritma öncesinde global sayaçları, Gantt satır sayacını ve bitiş dizisini sıfırlar.
  */
 void sistemi_sifirla(int n, int bitis_zamani[]) {
     g_saat = 0;
@@ -114,7 +112,7 @@ void sistemi_sifirla(int n, int bitis_zamani[]) {
     }
 }
 
-// Görev: Henüz bitmemiş süreçler arasından en erken geliş zamanını bulur.
+//   Henüz bitmemiş süreçler arasından en erken geliş zamanını bulur.
 
 int en_erken_gelis_bul(int n, const int gelis_zamani[], const int bitti[]) {
     int min_gelis = -1;
@@ -130,11 +128,12 @@ int en_erken_gelis_bul(int n, const int gelis_zamani[], const int bitti[]) {
 }
 
 /*
- * Görev: FCFS (First Come First Served) algoritmasını çalıştırır.
+ *        FCFS (First Come First Served) algoritmasını çalıştırır.
  *        Orijinal dizileri bozmamak için indeks dizisi (sira) sıralanır.
  */
 void fcfs_calistir(int n, const int gelis_zamani[], const int cpu_suresi[], int bitis_zamani[]) {
     int sira[MAX_SUREC], index, basla;
+
     sistemi_sifirla(n, bitis_zamani);
     printf("\n============ FCFS ============\n");
 
@@ -169,7 +168,7 @@ void fcfs_calistir(int n, const int gelis_zamani[], const int cpu_suresi[], int 
 }
 
 /*
- * Görev: Kesintisiz SJF (Shortest Job First) algoritmasını çalıştırır.
+ *  Kesintisiz SJF (Shortest Job First) algoritmasını çalıştırır.
  */
 void sjf_calistir(int n, const int gelis_zamani[], const int cpu_suresi[], int bitis_zamani[]) {
     int bitti[MAX_SUREC] = {0};
@@ -177,8 +176,8 @@ void sjf_calistir(int n, const int gelis_zamani[], const int cpu_suresi[], int b
     int secilen, basla, sonraki;
 
     sistemi_sifirla(n, bitis_zamani);
-    printf("\n============ SJF ============\n");
 
+    printf("\n============ SJF ============\n");
     while (tamamlanan < n) {
 
         secilen = -1;
@@ -196,7 +195,7 @@ void sjf_calistir(int n, const int gelis_zamani[], const int cpu_suresi[], int b
             sonraki = en_erken_gelis_bul(n, gelis_zamani, bitti);
             gantt_yaz(-1, g_saat, sonraki);
             g_saat = sonraki;
-        } else {
+        } else {  // Gantt şeması yazıcı
             basla = g_saat;
             g_saat += cpu_suresi[secilen];
             bitis_zamani[secilen] = g_saat;
@@ -210,7 +209,7 @@ void sjf_calistir(int n, const int gelis_zamani[], const int cpu_suresi[], int b
 }
 
 /*
- * Görev: Tur tabanlı Round Robin algoritmasını çalıştırır.
+ *  Tur tabanlı Round Robin algoritmasını çalıştırır.
  */
 void rr_calistir(int n, const int gelis_zamani[], const int cpu_suresi[], int quantum, int bitis_zamani[]) {
 
