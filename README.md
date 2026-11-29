@@ -14,5 +14,5 @@ Program; **FCFS (First Come First Served)**, **Kesintisiz SJF (Shortest Job Firs
 GCC derleyicisi ile tüm uyarılar açık şekilde derlemek için:
 
 ```bash
-gcc -Wall -Wextra -o cpu_zamanlayici main.c
+gcc main.c -o cpu_zamanlayici
 ./cpu_zamanlayici
